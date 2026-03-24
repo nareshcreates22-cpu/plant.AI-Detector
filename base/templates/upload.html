@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Plant AI Detector</title>
+
+<style>
+
+body {
+    margin:0;
+    font-family:'Segoe UI';
+    background: radial-gradient(circle at top, #1f6f54, #0f3d2e);
+    color:white;
+}
+
+/* 🌟 Glow */
+body::before {
+    content:"";
+    position:fixed;
+    width:600px;
+    height:600px;
+    background:#4ade80;
+    filter:blur(200px);
+    top:-150px;
+    left:-150px;
+    opacity:0.2;
+    z-index:-1;
+}
+
+/* NAVBAR */
+.navbar {
+    display:flex;
+    justify-content:space-between;
+    padding:20px 60px;
+    backdrop-filter:blur(10px);
+}
+
+/* HERO */
+.hero {
+    text-align:center;
+    margin-top:80px;
+}
+
+.hero h1 {
+    font-size:52px;
+    letter-spacing:1px;
+}
+
+.hero p {
+    color:#cce7dc;
+}
+
+/* UPLOAD */
+.upload-box {
+    margin:50px auto;
+    padding:50px;
+    width:420px;
+    border-radius:25px;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.1);
+    text-align:center;
+    transition:0.3s;
+}
+
+.upload-box:hover {
+    transform:translateY(-6px) scale(1.02);
+}
+
+/* BUTTON */
+button, .upload-btn {
+    background:linear-gradient(135deg,#4ade80,#22c55e);
+    border:none;
+    padding:12px 25px;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:bold;
+    color:black;
+    transition:0.3s;
+}
+
+button:hover, .upload-btn:hover {
+    transform:scale(1.07);
+    box-shadow:0 0 25px rgba(74,222,128,0.7);
+}
+
+/* RESULT */
+.result {
+    display:flex;
+    justify-content:center;
+    gap:40px;
+    margin-top:70px;
+    flex-wrap:wrap;
+    animation:fadeIn 0.6s ease;
+}
+
+/* CARD */
+.card {
+    width:380px;
+    padding:25px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.1);
+    transition:0.3s;
+    position:relative;
+}
+
+.card::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:20px;
+    background:linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+    opacity:0;
+    transition:0.4s;
+}
+
+.card:hover::before {
+    opacity:1;
+}
+
+.card:hover {
+    transform:translateY(-10px) scale(1.02);
+    box-shadow:0 25px 60px rgba(0,0,0,0.5);
+}
+
+/* IMAGE */
+img {
+    width:100%;
+    border-radius:15px;
+    transition:0.3s;
+}
+
+img:hover {
+    transform:scale(1.05);
+}
+
+/* TAGS */
+.tag {
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:20px;
+    font-size:12px;
+    margin-top:5px;
+}
+
+.high { background:#22c55e; color:black; }
+.medium { background:#facc15; color:black; }
+.low { background:#ef4444; }
+
+/* AI BOX */
+.ai-box {
+    background:linear-gradient(135deg,rgba(74,222,128,0.2),rgba(34,197,94,0.1));
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+}
+
+/* LOADER */
+.spinner {
+    width:40px;
+    height:40px;
+    border:4px solid rgba(255,255,255,0.2);
+    border-top:4px solid #4ade80;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin:auto;
+}
+
+@keyframes spin {
+    100% { transform:rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity:0; transform:translateY(20px);}
+    to { opacity:1; transform:translateY(0);}
+}
+
+/* MOBILE */
+@media(max-width:768px){
+    .upload-box { width:90%; }
+    .card { width:90%; }
+    .hero h1 { font-size:32px; }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <h2>🌿 Plant AI</h2>
+    <div id="date"></div>
+</div>
+
+<div class="hero">
+    <h1>Plant Leaf Detection Tool</h1>
+    <p>Upload a leaf and get AI-powered insights instantly</p>
+</div>
+
+<div class="upload-box" id="drop-area">
+
+<form method="POST" action="/upload/" enctype="multipart/form-data">
+{% csrf_token %}
+
+<input type="file" name="image" id="fileInput" hidden required>
+<label for="fileInput" class="upload-btn">Choose Image</label>
+
+<br><br>
+
+<img id="preview" style="display:none;"/>
+
+<br><br>
+
+<button onclick="showLoader()">Analyze Plant</button>
+
+<div id="loader" style="display:none; margin-top:20px;">
+    <p>🤖 AI is analyzing your plant...</p>
+    <div class="spinner"></div>
+</div>
+
+</form>
+
+</div>
+
+{% if plant %}
+<div class="result">
+
+<div class="card">
+    <h3>Uploaded Image</h3>
+    <img src="{{ image_url }}">
+</div>
+
+<div class="card">
+
+    <h2>{{ plant }}</h2>
+    <p>{{ scientific }}</p>
+
+    <p><b>Confidence:</b> {{ confidence }}%</p>
+
+    {% if confidence > 80 %}
+    <span class="tag high">High Confidence</span>
+    {% elif confidence > 50 %}
+    <span class="tag medium">Medium</span>
+    {% else %}
+    <span class="tag low">Low</span>
+    {% endif %}
+
+    <p>{{ confidence_explain }}</p>
+
+    <p><b>Disease:</b> {{ disease }}</p>
+    <p>{{ disease_explain }}</p>
+
+    <div class="ai-box">
+        <b>AI Insight:</b>
+        <p>{{ ai_message }}</p>
+    </div>
+
+    <p><b>About:</b></p>
+    <p>{{ info }}</p>
+
+</div>
+
+</div>
+{% endif %}
+
+<script>
+document.getElementById("date").innerHTML = new Date().toDateString();
+
+function showLoader(){
+    document.getElementById("loader").style.display="block";
+}
+
+/* Drag & Drop */
+const dropArea=document.getElementById("drop-area");
+const fileInput=document.getElementById("fileInput");
+const preview=document.getElementById("preview");
+
+dropArea.addEventListener("dragover",(e)=>{
+    e.preventDefault();
+    dropArea.style.border="2px dashed #4ade80";
+});
+
+dropArea.addEventListener("drop",(e)=>{
+    e.preventDefault();
+    fileInput.files=e.dataTransfer.files;
+    showPreview(e.dataTransfer.files[0]);
+});
+
+fileInput.addEventListener("change",()=>{
+    showPreview(fileInput.files[0]);
+});
+
+function showPreview(file){
+    const reader=new FileReader();
+    reader.onload=(e)=>{
+        preview.src=e.target.result;
+        preview.style.display="block";
+    };
+    reader.readAsDataURL(file);
+}
+</script>
+
+</body>
+</html>
