@@ -1,3 +1,4 @@
+import os
 """
 Django settings for plant_project project.
 
@@ -26,7 +27,7 @@ SECRET_KEY = 'django-insecure-p51qcee!coom9k)@+9)$t+&o@7+j6wm%_^j_=7(eh7%bd8rduh
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['plant-ai-detector.onrender.com']
 
 
 # Application definition
@@ -124,3 +125,5 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
